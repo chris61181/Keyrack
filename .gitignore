@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Local secrets, env & caches
+*.enc.json
+*.vault
+.env*
+*.local
+.vite/
+coverage/
+
+# Editor & OS
+.DS_Store
+Thumbs.db
+*.log
