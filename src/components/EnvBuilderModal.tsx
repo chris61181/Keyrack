@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Check, Copy, Eye, EyeOff, FileCode2, X } from 'lucide-react';
+import { useDialogFocus } from '../state/useDialogFocus';
 import { useVault } from '../state/VaultContext';
 import type { ApiKeyCredential, PatCredential } from '../types/vault';
 import {
@@ -16,6 +17,9 @@ interface EnvBuilderModalProps {
 
 export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
   const { copySecret } = useVault();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(dialogRef, onClose);
+
   const [selectedIds, setSelectedIds] = useState<string[]>(() => items.map((i) => i.id));
   const [customNames, setCustomNames] = useState<Record<string, string>>({});
   const [includeSecretMap, setIncludeSecretMap] = useState<Record<string, boolean>>({});
@@ -66,12 +70,19 @@ export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="env-builder-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-40 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="surface-panel flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-[#20252F] px-5 py-4">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="surface-panel flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl focus:outline-none sm:rounded-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-[#20252F] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <FileCode2 className="h-4 w-4 text-sky-400" />
+            <FileCode2 aria-hidden="true" className="h-4 w-4 text-sky-400" />
             <h2 id="env-builder-title" className="text-base font-semibold text-[#F3F5F8]">
               .env Snippet Builder
             </h2>
@@ -80,37 +91,37 @@ export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close .env builder"
-            className="rounded-lg p-1.5 text-[#8C96A8] hover:bg-[#1A1E27] hover:text-[#F3F5F8]"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[#94A0B4] hover:bg-[#1A1E27] hover:text-[#F3F5F8]"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           {items.length === 0 ? (
-            <p className="rounded-xl border border-[#222731] bg-[#0D1016] p-6 text-center text-xs text-[#8C96A8]">
+            <p className="rounded-xl border border-[#222731] bg-[#0D1016] p-6 text-center text-xs text-[#94A0B4]">
               No API Keys or PATs in your vault yet. Add one first to generate a{' '}
               <span className="font-mono">.env</span> block.
             </p>
           ) : (
             <>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#8C96A8]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#94A0B4]">
                     Select Credentials ({selectedIds.length} / {items.length})
                   </span>
-                  <div className="flex gap-2 text-[11px]">
+                  <div className="flex gap-3 text-xs sm:text-[11px]">
                     <button
                       type="button"
                       onClick={() => setSelectedIds(items.map((i) => i.id))}
-                      className="text-sky-400 hover:text-sky-300"
+                      className="min-h-8 rounded px-1.5 text-sky-400 hover:text-sky-300"
                     >
                       Select All
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedIds([])}
-                      className="text-[#8C96A8] hover:text-[#CBD5E1]"
+                      className="min-h-8 rounded px-1.5 text-[#94A0B4] hover:text-[#E2E8F0]"
                     >
                       None
                     </button>
@@ -133,26 +144,32 @@ export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
                         }`}
                       >
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                          <label className="flex min-w-0 cursor-pointer items-center gap-2.5">
-                            <button
-                              type="button"
-                              role="checkbox"
-                              aria-checked={checked}
+                          <label
+                            htmlFor={`env-select-${item.id}`}
+                            className="flex min-h-10 min-w-0 cursor-pointer items-center gap-3 sm:min-h-0"
+                          >
+                            <input
+                              type="checkbox"
                               id={`env-select-${item.id}`}
-                              onClick={() => toggleItem(item.id)}
-                              className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors ${
+                              checked={checked}
+                              onChange={() => toggleItem(item.id)}
+                              className="peer sr-only"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky-400 ${
                                 checked
                                   ? 'border-sky-400 bg-sky-400 text-[#0A0B0E]'
                                   : 'border-[#3A4252] bg-[#0C0E13]'
                               }`}
                             >
-                              {checked && <Check className="h-3 w-3 stroke-[3]" />}
-                            </button>
+                              {checked && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                            </span>
                             <div className="min-w-0">
                               <p className="truncate text-xs font-semibold text-[#F3F5F8]">
                                 {item.label}
                               </p>
-                              <p className="truncate text-[11px] text-[#8C96A8]">
+                              <p className="truncate text-[11px] text-[#94A0B4]">
                                 {item.provider || item.type.toUpperCase()} · {item.environment}
                               </p>
                             </div>
@@ -169,13 +186,13 @@ export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
                                   [item.id]: e.target.value,
                                 }))
                               }
-                              className="input-hardware px-2.5 py-1.5 font-mono text-[11px]"
+                              className="input-hardware px-2.5 py-2 font-mono text-xs sm:py-1.5 sm:text-[11px]"
                             />
                           </div>
                         </div>
 
                         {checked && hasApiSecret && (
-                          <label className="mt-2.5 flex cursor-pointer items-center gap-2 pl-7 text-[11px] text-[#9AA3B2]">
+                          <label className="mt-2.5 flex min-h-9 cursor-pointer items-center gap-2 pl-8 text-xs text-[#A3AEBF] sm:min-h-0 sm:text-[11px]">
                             <input
                               type="checkbox"
                               checked={Boolean(includeSecretMap[item.id])}
@@ -185,9 +202,12 @@ export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
                                   [item.id]: e.target.checked,
                                 }))
                               }
-                              className="accent-sky-400"
+                              className="h-4 w-4 accent-sky-400"
                             />
-                            Also export <span className="font-mono">{sanitizeEnvVarName(varName)}_SECRET</span>
+                            Also export{' '}
+                            <span className="font-mono">
+                              {sanitizeEnvVarName(varName)}_SECRET
+                            </span>
                           </label>
                         )}
                       </div>
@@ -198,20 +218,21 @@ export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
 
               {/* Preview */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#8C96A8]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#94A0B4]">
                     Generated Output
                   </span>
                   <button
                     type="button"
                     id="env-preview-toggle-btn"
+                    aria-pressed={revealPreview}
                     onClick={() => setRevealPreview((v) => !v)}
-                    className="btn-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px]"
+                    className="btn-secondary inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs sm:min-h-7 sm:text-[11px]"
                   >
                     {revealPreview ? (
-                      <EyeOff className="h-3.5 w-3.5" />
+                      <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
                     ) : (
-                      <Eye className="h-3.5 w-3.5" />
+                      <Eye aria-hidden="true" className="h-3.5 w-3.5" />
                     )}
                     {revealPreview ? 'Mask Values' : 'Reveal Preview'}
                   </button>
@@ -232,26 +253,27 @@ export function EnvBuilderModal({ items, onClose }: EnvBuilderModalProps) {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-[#20252F] px-5 py-4 pb-safe sm:pb-4">
-          <span className="text-[11px] text-[#8C96A8]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#20252F] px-5 py-4 pb-safe sm:pb-4">
+          <span className="text-[11px] text-[#94A0B4]">
             Copies with automatic 30s clipboard clear.
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="btn-secondary rounded-lg px-3.5 py-2 text-xs"
+              className="btn-secondary min-h-10 rounded-lg px-3.5 py-2 text-xs sm:min-h-9"
             >
               Close
             </button>
             <button
               type="button"
               id="copy-env-snippet-btn"
+              data-dialog-initial-focus
               disabled={!rawSnippet}
               onClick={() => void handleCopyEnv()}
-              className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs"
+              className="btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:min-h-9"
             >
-              <Copy className="h-3.5 w-3.5" />
+              <Copy aria-hidden="true" className="h-3.5 w-3.5" />
               Copy .env Block
             </button>
           </div>

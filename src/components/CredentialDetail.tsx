@@ -45,11 +45,14 @@ export function CredentialDetail({
   if (!item) {
     return (
       <div className="surface-card hidden h-full min-h-[420px] flex-col items-center justify-center rounded-2xl p-8 text-center lg:flex">
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#252A34] bg-[#141821] text-[#667085]">
+        <div
+          aria-hidden="true"
+          className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#252A34] bg-[#141821] text-[#8B95A8]"
+        >
           <KeyRound className="h-5 w-5" />
         </div>
         <p className="text-sm font-medium text-[#CBD5E1]">Select a credential to inspect</p>
-        <p className="mt-1 max-w-xs text-xs text-[#7D879B]">
+        <p className="mt-1 max-w-xs text-xs text-[#8B95A8]">
           Secrets remain masked until revealed. Copying any secret triggers a 30-second clipboard
           auto-clear timer.
         </p>
@@ -96,34 +99,35 @@ export function CredentialDetail({
               type="button"
               onClick={onCloseMobile}
               aria-label="Back to credential list"
-              className="btn-secondary mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg lg:hidden"
+              className="btn-secondary flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg lg:hidden"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             </button>
           )}
           <TypeBadgeIcon type={item.type} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-base font-semibold tracking-tight text-[#F3F5F8] sm:text-lg">
+              <h2 className="break-words text-base font-semibold tracking-tight text-[#F3F5F8] sm:text-lg">
                 {item.label}
               </h2>
               <EnvironmentTag environment={item.environment} />
             </div>
-            <p className="mt-0.5 text-xs text-[#9AA3B2]">
+            <p className="mt-0.5 text-xs text-[#A3AEBF]">
               {item.provider ? `${item.provider} · ` : ''}
-              <span className="font-mono text-[11px] text-[#7D899E]">{typeLabel}</span>
+              <span className="font-mono text-[11px] text-[#8B95A8]">{typeLabel}</span>
             </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             id="detail-edit-btn"
+            aria-label="Edit credential"
             onClick={() => onEdit(item)}
-            className="btn-secondary inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs"
+            className="btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs sm:min-h-8 sm:min-w-0"
           >
-            <Edit3 className="h-3.5 w-3.5" />
+            <Edit3 aria-hidden="true" className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             <span className="hidden sm:inline">Edit</span>
           </button>
           {!confirmDelete && (
@@ -131,10 +135,10 @@ export function CredentialDetail({
               type="button"
               id="detail-delete-btn"
               onClick={() => setConfirmDelete(true)}
-              className="btn-secondary inline-flex h-8 items-center justify-center rounded-lg px-2 text-xs text-[#9AA3B2] hover:text-red-300"
+              className="btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xs text-[#A3AEBF] hover:text-red-300 sm:min-h-8 sm:min-w-8"
               aria-label="Delete credential"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 aria-hidden="true" className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
           )}
         </div>
@@ -142,7 +146,10 @@ export function CredentialDetail({
 
       {/* Inline Delete Confirmation */}
       {confirmDelete && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-500/25 bg-red-500/10 px-4 py-3 sm:px-6">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-red-500/25 bg-red-500/10 px-4 py-3 sm:px-6"
+        >
           <p className="text-xs text-red-200">
             Delete <span className="font-semibold">{item.label}</span> from your encrypted vault?
           </p>
@@ -152,14 +159,14 @@ export function CredentialDetail({
               id="confirm-delete-credential-btn"
               disabled={deleting}
               onClick={() => void handleConfirmDelete()}
-              className="btn-danger rounded-md px-3 py-1.5 text-xs"
+              className="btn-danger min-h-10 rounded-md px-3 py-1.5 text-xs sm:min-h-8"
             >
               {deleting ? 'Deleting…' : 'Confirm Delete'}
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="btn-secondary rounded-md px-3 py-1.5 text-xs"
+              className="btn-secondary min-h-10 rounded-md px-3 py-1.5 text-xs sm:min-h-8"
             >
               Cancel
             </button>
@@ -174,7 +181,7 @@ export function CredentialDetail({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#252A34] bg-[#0F1218] px-3.5 py-3">
             <div className="flex items-center gap-2.5">
               <ExpiryPill status={expiry.status} text={expiry.text} />
-              <span className="font-mono text-xs text-[#9AA3B2] tabular-nums">
+              <span className="font-mono text-xs text-[#A3AEBF] tabular-nums">
                 {item.expiresAt.slice(0, 10)}
               </span>
             </div>
@@ -182,9 +189,9 @@ export function CredentialDetail({
               type="button"
               id="download-ics-btn"
               onClick={handleDownloadIcs}
-              className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs"
+              className="btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:min-h-8 sm:px-2.5"
             >
-              <CalendarPlus className="h-3.5 w-3.5 text-sky-400" />
+              <CalendarPlus aria-hidden="true" className="h-3.5 w-3.5 text-sky-400" />
               <span>.ics Reminder</span>
             </button>
           </div>
@@ -223,7 +230,12 @@ export function CredentialDetail({
 
         {item.type === 'pat' && (
           <div className="space-y-4">
-            <SecretField id="detail-pat-token" label="Personal Access Token" value={item.token} isSecret />
+            <SecretField
+              id="detail-pat-token"
+              label="Personal Access Token"
+              value={item.token}
+              isSecret
+            />
 
             <div className="grid gap-3 sm:grid-cols-2">
               <MetadataBox label="Scopes" value={item.scopes || '—'} mono />
@@ -235,12 +247,12 @@ export function CredentialDetail({
         {item.type === 'ssh_key' && (
           <div className="space-y-4">
             {/* SSH Quick-Actions */}
-            <div className="rounded-xl border border-[#252A34] bg-[#0D1016] p-4 space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="space-y-3 rounded-xl border border-[#252A34] bg-[#0D1016] p-4">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
                   SSH Quick-Actions
                 </span>
-                <span className="font-mono text-[11px] text-[#7D879B]">
+                <span className="font-mono text-[11px] text-[#8B95A8]">
                   {item.hostAlias || 'host'}
                 </span>
               </div>
@@ -251,9 +263,9 @@ export function CredentialDetail({
                   id="ssh-copy-pub-btn"
                   disabled={!item.publicKey.trim()}
                   onClick={() => void copyPlain(item.publicKey.trim(), 'SSH public key (.pub)')}
-                  className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+                  className="btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:min-h-8"
                 >
-                  <Copy className="h-3.5 w-3.5 text-emerald-400" />
+                  <Copy aria-hidden="true" className="h-3.5 w-3.5 text-emerald-400" />
                   Copy .pub Key
                 </button>
 
@@ -261,9 +273,9 @@ export function CredentialDetail({
                   type="button"
                   id="ssh-copy-cmd-btn"
                   onClick={() => void copyPlain(buildSshCommand(item), 'SSH command')}
-                  className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+                  className="btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:min-h-8"
                 >
-                  <Terminal className="h-3.5 w-3.5 text-sky-400" />
+                  <Terminal aria-hidden="true" className="h-3.5 w-3.5 text-sky-400" />
                   Copy ssh Command
                 </button>
 
@@ -273,9 +285,9 @@ export function CredentialDetail({
                   onClick={() =>
                     void copyPlain(buildSshConfigBlock(item), '~/.ssh/config host block')
                   }
-                  className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+                  className="btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:min-h-8"
                 >
-                  <FileCode className="h-3.5 w-3.5 text-amber-300" />
+                  <FileCode aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
                   Copy ~/.ssh/config
                 </button>
               </div>
@@ -286,7 +298,7 @@ export function CredentialDetail({
                 </div>
                 <pre
                   id="ssh-config-preview"
-                  className="surface-recessed overflow-x-auto rounded-lg px-3 py-2.5 font-mono text-[11px] leading-relaxed text-[#A8B3C7]"
+                  className="surface-recessed overflow-x-auto rounded-lg px-3 py-2.5 font-mono text-[11px] leading-relaxed text-[#B2BDD0]"
                 >
                   {buildSshConfigBlock(item)}
                 </pre>
@@ -298,7 +310,9 @@ export function CredentialDetail({
               <MetadataBox
                 label="Host Address & Port"
                 value={
-                  item.hostAddress ? `${item.hostAddress}:${item.port || 22}` : `Port ${item.port || 22}`
+                  item.hostAddress
+                    ? `${item.hostAddress}:${item.port || 22}`
+                    : `Port ${item.port || 22}`
                 }
                 mono
               />
@@ -347,7 +361,7 @@ export function CredentialDetail({
         {/* Tags */}
         {item.tags.length > 0 && (
           <div className="space-y-1.5">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[#8C96A8]">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#94A0B4]">
               Tags
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -366,7 +380,7 @@ export function CredentialDetail({
         {/* Notes */}
         {item.notes.trim() && (
           <div className="space-y-1.5">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[#8C96A8]">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#94A0B4]">
               Notes
             </span>
             <div className="surface-recessed rounded-lg px-3.5 py-3 text-xs leading-relaxed whitespace-pre-wrap text-[#CBD5E1]">
@@ -376,7 +390,7 @@ export function CredentialDetail({
         )}
 
         {/* Footer Metadata */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1E232D] pt-3 font-mono text-[11px] text-[#667085] tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1E232D] pt-3 font-mono text-[11px] text-[#8B95A8] tabular-nums">
           <span>Created {item.createdAt.slice(0, 10)}</span>
           <span>Updated {item.updatedAt.slice(0, 10)}</span>
         </div>
@@ -399,23 +413,24 @@ function MetadataBox({
   return (
     <div className="surface-recessed rounded-lg px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-medium uppercase tracking-wider text-[#7D879B]">
+        <span className="text-[10px] font-medium uppercase tracking-wider text-[#8B95A8]">
           {label}
         </span>
         {onCopy && (
           <button
             type="button"
             onClick={onCopy}
-            className="text-[#7D879B] hover:text-sky-300"
+            className="-my-1.5 -mr-1.5 flex min-h-9 min-w-9 items-center justify-center rounded-md text-[#94A0B4] transition-colors hover:bg-[#191E28] hover:text-sky-300"
             aria-label={`Copy ${label}`}
           >
-            <Copy className="h-3 w-3" />
+            <Copy aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
       <p
-        className={`mt-1 truncate text-xs text-[#E5EAF2] ${mono ? 'font-mono' : ''}`}
-        title={value}
+        className={`mt-1 text-xs leading-relaxed text-[#E5EAF2] ${
+          mono ? 'break-all font-mono' : 'break-words'
+        }`}
       >
         {value}
       </p>

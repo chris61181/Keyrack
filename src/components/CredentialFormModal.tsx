@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Eye,
   EyeOff,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { computeSshFingerprint } from '../crypto/sshFingerprint';
+import { useDialogFocus } from '../state/useDialogFocus';
 import type {
   CredentialItem,
   CredentialType,
@@ -22,12 +23,22 @@ interface CredentialFormModalProps {
   onClose: () => void;
 }
 
+interface FormErrorState {
+  message: string;
+  fieldId?: string;
+  fieldLabel?: string;
+}
+
 export function CredentialFormModal({
   initialItem,
   onSave,
   onClose,
 }: CredentialFormModalProps) {
   const isEditing = initialItem !== null;
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const errorAlertRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocus(dialogRef, onClose);
 
   const [type, setType] = useState<CredentialType>(initialItem?.type ?? 'api_key');
   const [label, setLabel] = useState(initialItem?.label ?? '');
@@ -88,7 +99,14 @@ export function CredentialFormModal({
 
   const [showSecrets, setShowSecrets] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FormErrorState | null>(null);
+
+  useEffect(() => {
+    if (error && errorAlertRef.current) {
+      errorAlertRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      errorAlertRef.current.focus();
+    }
+  }, [error]);
 
   const handleComputeFingerprint = async () => {
     const fp = await computeSshFingerprint(publicKey);
@@ -96,7 +114,12 @@ export function CredentialFormModal({
       setFingerprint(fp);
       setError(null);
     } else {
-      setError('Could not compute fingerprint. Paste a valid OpenSSH public key (e.g. ssh-ed25519 AAAA...).');
+      setError({
+        message:
+          'Could not compute fingerprint. Paste a valid OpenSSH public key (e.g. ssh-ed25519 AAAA...).',
+        fieldId: 'cred-ssh-pub',
+        fieldLabel: 'Public Key (.pub)',
+      });
     }
   };
 
@@ -105,7 +128,7 @@ export function CredentialFormModal({
     setError(null);
 
     if (!label.trim()) {
-      setError('Label is required.');
+      setError({ message: 'Label is required.', fieldId: 'cred-label', fieldLabel: 'Label' });
       return;
     }
 
@@ -125,7 +148,11 @@ export function CredentialFormModal({
 
     if (type === 'api_key') {
       if (!apiKey.trim()) {
-        setError('API Key value is required.');
+        setError({
+          message: 'API Key value is required.',
+          fieldId: 'cred-api-key',
+          fieldLabel: 'API Key',
+        });
         return;
       }
       item = {
@@ -146,11 +173,19 @@ export function CredentialFormModal({
       };
     } else if (type === 'pat') {
       if (!token.trim()) {
-        setError('Access token value is required.');
+        setError({
+          message: 'Access token value is required.',
+          fieldId: 'cred-pat-token',
+          fieldLabel: 'Token',
+        });
         return;
       }
       if (!expiresAt) {
-        setError('Expiration date is required for Access Tokens / PATs.');
+        setError({
+          message: 'Expiration date is required for Access Tokens / PATs.',
+          fieldId: 'cred-expires',
+          fieldLabel: 'Expires On',
+        });
         return;
       }
       item = {
@@ -170,12 +205,20 @@ export function CredentialFormModal({
       };
     } else {
       if (!privateKey.trim()) {
-        setError('SSH Private Key is required.');
+        setError({
+          message: 'SSH Private Key is required.',
+          fieldId: 'cred-ssh-priv',
+          fieldLabel: 'Private Key',
+        });
         return;
       }
       const parsedPort = Number.parseInt(port, 10);
       if (Number.isNaN(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
-        setError('SSH port must be a valid number between 1 and 65535.');
+        setError({
+          message: 'SSH port must be a valid number between 1 and 65535.',
+          fieldId: 'cred-ssh-port',
+          fieldLabel: 'Port',
+        });
         return;
       }
       const resolvedFingerprint =
@@ -208,7 +251,9 @@ export function CredentialFormModal({
       await onSave(item);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save credential.');
+      setError({
+        message: err instanceof Error ? err.message : 'Failed to save credential.',
+      });
     } finally {
       setBusy(false);
     }
@@ -219,11 +264,18 @@ export function CredentialFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="credential-form-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-40 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="surface-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="surface-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl focus:outline-none sm:rounded-2xl"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#20252F] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#20252F] px-5 py-3.5">
           <h2 id="credential-form-title" className="text-base font-semibold text-[#F3F5F8]">
             {isEditing ? 'Edit Credential' : 'New Credential'}
           </h2>
@@ -231,14 +283,43 @@ export function CredentialFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#8C96A8] hover:bg-[#1A1E27] hover:text-[#F3F5F8]"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[#94A0B4] hover:bg-[#1A1E27] hover:text-[#F3F5F8]"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <form
+          noValidate
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex-1 space-y-5 overflow-y-auto px-5 py-5"
+        >
+          {/* Focusable Error Summary */}
+          {error && (
+            <div
+              ref={errorAlertRef}
+              role="alert"
+              tabIndex={-1}
+              className="rounded-lg border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
+            >
+              <p>{error.message}</p>
+              {error.fieldId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById(error.fieldId!);
+                    el?.focus();
+                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }}
+                  className="mt-1.5 inline-flex font-medium text-red-100 underline underline-offset-2 hover:text-white"
+                >
+                  Jump to {error.fieldLabel ?? 'field'}
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Type Switcher */}
           {!isEditing && (
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#222731] bg-[#0C0E13] p-1">
@@ -256,14 +337,18 @@ export function CredentialFormModal({
                     key={option.id}
                     type="button"
                     id={`cred-type-${option.id}`}
-                    onClick={() => setType(option.id)}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                    aria-pressed={active}
+                    onClick={() => {
+                      setType(option.id);
+                      setError(null);
+                    }}
+                    className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:min-h-8 ${
                       active
                         ? 'bg-[#1A1F2B] text-[#F3F5F8] shadow-sm'
-                        : 'text-[#8C96A8] hover:text-[#CBD5E1]'
+                        : 'text-[#94A0B4] hover:text-[#E2E8F0]'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5 text-sky-400" />
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5 text-sky-400" />
                     <span>{option.label}</span>
                   </button>
                 );
@@ -276,9 +361,11 @@ export function CredentialFormModal({
             <Field label="Label *" htmlFor="cred-label">
               <input
                 id="cred-label"
+                data-dialog-initial-focus
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
+                aria-invalid={error?.fieldId === 'cred-label'}
                 placeholder={
                   type === 'api_key'
                     ? 'Gemini Production Key'
@@ -330,6 +417,7 @@ export function CredentialFormModal({
                 type="date"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
+                aria-invalid={error?.fieldId === 'cred-expires'}
                 required={type === 'pat'}
                 className={`input-hardware px-3 py-2 font-mono text-sm ${
                   type === 'pat' && !expiresAt ? 'border-amber-500/50' : ''
@@ -351,7 +439,7 @@ export function CredentialFormModal({
 
           {/* Type-specific Fields */}
           <div className="space-y-4 border-t border-[#20252F] pt-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
                 {type === 'api_key'
                   ? 'API Key Details'
@@ -361,10 +449,15 @@ export function CredentialFormModal({
               </span>
               <button
                 type="button"
+                aria-pressed={showSecrets}
                 onClick={() => setShowSecrets((v) => !v)}
-                className="inline-flex items-center gap-1 text-[11px] text-[#8C96A8] hover:text-[#F3F5F8]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs text-[#94A0B4] hover:text-[#F3F5F8] sm:min-h-7 sm:text-[11px]"
               >
-                {showSecrets ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {showSecrets ? (
+                  <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
                 {showSecrets ? 'Mask inputs' : 'Show secret inputs'}
               </button>
             </div>
@@ -400,6 +493,7 @@ export function CredentialFormModal({
                     type={showSecrets ? 'text' : 'password'}
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
+                    aria-invalid={error?.fieldId === 'cred-api-key'}
                     placeholder="Paste API key"
                     className="input-hardware px-3 py-2 font-mono text-xs"
                     required
@@ -427,6 +521,7 @@ export function CredentialFormModal({
                     type={showSecrets ? 'text' : 'password'}
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
+                    aria-invalid={error?.fieldId === 'cred-pat-token'}
                     placeholder="ghp_... or github_pat_..."
                     className="input-hardware px-3 py-2 font-mono text-xs"
                     required
@@ -500,6 +595,7 @@ export function CredentialFormModal({
                       max={65535}
                       value={port}
                       onChange={(e) => setPort(e.target.value)}
+                      aria-invalid={error?.fieldId === 'cred-ssh-port'}
                       className="input-hardware px-3 py-2 font-mono text-xs"
                     />
                   </Field>
@@ -511,13 +607,14 @@ export function CredentialFormModal({
                     rows={2}
                     value={publicKey}
                     onChange={(e) => setPublicKey(e.target.value)}
+                    aria-invalid={error?.fieldId === 'cred-ssh-pub'}
                     placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host"
                     className="input-hardware px-3 py-2 font-mono text-xs"
                   />
                 </Field>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="cred-ssh-fp"
                       className="block text-xs font-medium text-[#CBD5E1]"
@@ -528,9 +625,9 @@ export function CredentialFormModal({
                       type="button"
                       onClick={() => void handleComputeFingerprint()}
                       disabled={!publicKey.trim()}
-                      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 disabled:opacity-40"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs text-sky-400 hover:text-sky-300 disabled:opacity-40 sm:min-h-7 sm:text-[11px]"
                     >
-                      <Fingerprint className="h-3.5 w-3.5" />
+                      <Fingerprint aria-hidden="true" className="h-3.5 w-3.5" />
                       Compute SHA256 from .pub
                     </button>
                   </div>
@@ -550,6 +647,7 @@ export function CredentialFormModal({
                     rows={4}
                     value={privateKey}
                     onChange={(e) => setPrivateKey(e.target.value)}
+                    aria-invalid={error?.fieldId === 'cred-ssh-priv'}
                     placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                     className="input-hardware px-3 py-2 font-mono text-xs"
                     required
@@ -581,20 +679,11 @@ export function CredentialFormModal({
             />
           </Field>
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
-            >
-              {error}
-            </p>
-          )}
-
           <div className="flex items-center justify-end gap-2 border-t border-[#20252F] pt-4 pb-safe sm:pb-0">
             <button
               type="button"
               onClick={onClose}
-              className="btn-secondary rounded-lg px-4 py-2 text-xs"
+              className="btn-secondary min-h-10 rounded-lg px-4 py-2 text-xs sm:min-h-9"
             >
               Cancel
             </button>
@@ -602,9 +691,9 @@ export function CredentialFormModal({
               type="submit"
               id="save-credential-submit"
               disabled={busy}
-              className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs"
+              className="btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:min-h-9"
             >
-              <Save className="h-3.5 w-3.5" />
+              <Save aria-hidden="true" className="h-3.5 w-3.5" />
               {busy ? 'Encrypting…' : isEditing ? 'Save Changes' : 'Save Encrypted'}
             </button>
           </div>

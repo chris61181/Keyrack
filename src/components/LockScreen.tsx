@@ -67,29 +67,35 @@ export function LockScreen() {
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
           <BrandMark />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#252A34] bg-[#111318] px-2.5 py-1 font-mono text-[11px] text-[#9AA3B2]">
-            <WifiOff className="h-3 w-3 text-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#252A34] bg-[#111318] px-2.5 py-1 font-mono text-[11px] text-[#A3AEBF]">
+            <WifiOff aria-hidden="true" className="h-3 w-3 text-emerald-400" />
             Offline Locked
           </span>
         </div>
 
-        <section className="surface-panel rounded-2xl p-6 sm:p-7 space-y-5">
+        <section className="surface-panel space-y-5 rounded-2xl p-6 sm:p-7">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#28303E] bg-[#141923] text-sky-400">
+            <div
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#28303E] bg-[#141923] text-sky-400"
+            >
               <Lock className="h-5 w-5" />
             </div>
             <div>
               <h1 className="text-lg font-semibold tracking-tight text-[#F3F5F8]">
                 Vault Locked
               </h1>
-              <p className="text-xs text-[#9AA3B2]">
+              <p className="text-xs text-[#A3AEBF]">
                 Memory cleared. Authenticate locally to decrypt your credentials.
               </p>
             </div>
           </div>
 
           {lockNotice && (
-            <div className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+            <div
+              role="status"
+              className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-200"
+            >
               {lockNotice}
             </div>
           )}
@@ -101,12 +107,12 @@ export function LockScreen() {
                 id="biometric-unlock-btn"
                 onClick={() => void handleBiometricUnlock()}
                 disabled={bioBusy || busy}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-sky-400/35 bg-sky-400/10 px-4 py-3 text-sm font-medium text-sky-200 transition-colors hover:bg-sky-400/15 disabled:opacity-50"
+                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-sky-400/35 bg-sky-400/10 px-4 py-3 text-sm font-medium text-sky-200 transition-colors hover:bg-sky-400/15 disabled:opacity-50"
               >
-                <Fingerprint className="h-5 w-5 text-sky-400" />
+                <Fingerprint aria-hidden="true" className="h-5 w-5 text-sky-400" />
                 {bioBusy ? 'Waiting for Biometric Verification…' : 'Unlock with Biometrics'}
               </button>
-              <div className="flex items-center gap-3 text-[11px] text-[#667085]">
+              <div className="flex items-center gap-3 text-[11px] text-[#8B95A8]">
                 <div className="h-px flex-1 bg-[#222731]" />
                 <span className="font-mono uppercase tracking-wider">or master passphrase</span>
                 <div className="h-px flex-1 bg-[#222731]" />
@@ -131,16 +137,21 @@ export function LockScreen() {
                   autoComplete="current-password"
                   autoFocus
                   placeholder="Enter your master passphrase"
-                  className="input-hardware py-2.5 pl-3 pr-10 font-mono text-sm"
+                  className="input-hardware py-2.5 pl-3 pr-12 font-mono text-sm"
                   required
                 />
                 <button
                   type="button"
+                  aria-pressed={showPassphrase}
                   onClick={() => setShowPassphrase((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#8C96A8] hover:text-[#F3F5F8]"
+                  className="absolute right-0.5 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-md text-[#94A0B4] hover:text-[#F3F5F8]"
                   aria-label={showPassphrase ? 'Hide passphrase' : 'Show passphrase'}
                 >
-                  {showPassphrase ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassphrase ? (
+                    <EyeOff aria-hidden="true" className="h-4 w-4" />
+                  ) : (
+                    <Eye aria-hidden="true" className="h-4 w-4" />
+                  )}
                 </button>
               </div>
             </div>
@@ -148,7 +159,7 @@ export function LockScreen() {
             {error && (
               <p
                 role="alert"
-                className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+                className="rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs text-red-200"
               >
                 {error}
               </p>
@@ -158,9 +169,9 @@ export function LockScreen() {
               type="submit"
               id="unlock-vault-submit"
               disabled={busy || bioBusy}
-              className="btn-primary flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm"
+              className="btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm"
             >
-              <Unlock className="h-4 w-4" />
+              <Unlock aria-hidden="true" className="h-4 w-4" />
               {busy ? 'Decrypting Vault…' : 'Unlock Vault'}
             </button>
           </form>
@@ -170,7 +181,7 @@ export function LockScreen() {
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="text-xs text-[#6E788C] transition-colors hover:text-red-300"
+                className="min-h-9 rounded px-1 text-xs text-[#8B95A8] transition-colors hover:text-red-300"
               >
                 Reset or restore a different vault…
               </button>
@@ -184,15 +195,15 @@ export function LockScreen() {
                   <button
                     type="button"
                     onClick={() => void wipeLocalVault()}
-                    className="btn-danger inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs"
+                    className="btn-danger inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs sm:min-h-8"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                     Wipe Local Vault
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="btn-secondary rounded-md px-3 py-1.5 text-xs"
+                    className="btn-secondary min-h-10 rounded-md px-3 py-1.5 text-xs sm:min-h-8"
                   >
                     Cancel
                   </button>
@@ -202,13 +213,15 @@ export function LockScreen() {
           </div>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#667085]">
+        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#8B95A8]">
           <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-sky-400/80" />
+            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-sky-400/90" />
             AES-256-GCM
           </span>
           <span>
-            {kdfInfo ? `${kdfInfo.alg}-${kdfInfo.hash} · ${kdfInfo.iterations.toLocaleString()}` : 'PBKDF2-SHA256'}
+            {kdfInfo
+              ? `${kdfInfo.alg}-${kdfInfo.hash} · ${kdfInfo.iterations.toLocaleString()}`
+              : 'PBKDF2-SHA256'}
           </span>
           <span>0 Network Calls</span>
         </footer>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Shield } from 'lucide-react';
 import { ClipboardToast } from './components/ClipboardToast';
 import { CredentialDetail } from './components/CredentialDetail';
@@ -25,12 +25,14 @@ import {
 } from './utils/search';
 
 export function App() {
-  const { status, vault, lockNow, upsertCredential, deleteCredential } = useVault();
+  const { status, vault, clipboardState, lockNow, upsertCredential, deleteCredential } =
+    useVault();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterCategory>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const pushedMobileHistoryRef = useRef(false);
 
   const [formModalState, setFormModalState] = useState<{
     open: boolean;
@@ -45,11 +47,24 @@ export function App() {
       setSearchQuery('');
       setSelectedId(null);
       setMobileDetailOpen(false);
+      pushedMobileHistoryRef.current = false;
       setFormModalState({ open: false, editing: null });
       setEnvBuilderOpen(false);
       setSettingsOpen(false);
     }
   }, [status]);
+
+  // Sync mobile detail sheet with browser/Android back gesture history
+  useEffect(() => {
+    const onPopState = () => {
+      if (pushedMobileHistoryRef.current) {
+        pushedMobileHistoryRef.current = false;
+        setMobileDetailOpen(false);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const allItems = vault?.items ?? [];
 
@@ -88,10 +103,26 @@ export function App() {
     [allItems],
   );
 
-  const handleSelectItem = (id: string) => {
+  const handleSelectItem = useCallback((id: string) => {
     setSelectedId(id);
     setMobileDetailOpen(true);
-  };
+    const isMobileViewport =
+      typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
+    if (isMobileViewport && !pushedMobileHistoryRef.current) {
+      window.history.pushState({ keyrackMobileDetail: true }, '');
+      pushedMobileHistoryRef.current = true;
+    }
+  }, []);
+
+  const handleCloseMobileDetail = useCallback(() => {
+    if (pushedMobileHistoryRef.current) {
+      pushedMobileHistoryRef.current = false;
+      setMobileDetailOpen(false);
+      window.history.back();
+      return;
+    }
+    setMobileDetailOpen(false);
+  }, []);
 
   const handleSaveCredential = async (item: CredentialItem) => {
     await upsertCredential(item);
@@ -101,8 +132,11 @@ export function App() {
   if (status === 'loading') {
     return (
       <main className="flex min-h-dvh items-center justify-center">
-        <div className="flex items-center gap-2.5 font-mono text-xs text-[#8C96A8]">
-          <Shield className="h-4 w-4 animate-pulse text-sky-400" />
+        <div className="flex items-center gap-2.5 font-mono text-xs text-[#94A0B4]">
+          <Shield
+            aria-hidden="true"
+            className="h-4 w-4 animate-pulse motion-reduce:animate-none text-sky-400"
+          />
           Initializing local vault…
         </div>
       </main>
@@ -127,6 +161,8 @@ export function App() {
     );
   }
 
+  const toastActive = clipboardState.mode !== 'idle';
+
   return (
     <div className="flex min-h-dvh flex-col bg-[#0A0B0E] text-[#F3F5F8]">
       <HeaderBar
@@ -139,7 +175,11 @@ export function App() {
         autoLockMinutes={vault.settings.autoLockMinutes}
       />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3.5 py-4 sm:px-5 lg:py-5">
+      <main
+        className={`mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3.5 pt-4 sm:px-5 lg:pt-5 ${
+          toastActive ? 'pb-28' : 'pb-8'
+        }`}
+      >
         <h1 className="sr-only">Keyrack Credential Vault</h1>
 
         <FilterPills
@@ -167,13 +207,13 @@ export function App() {
           {/* Detail Inspector */}
           <section
             aria-label="Credential inspector"
-            className={mobileDetailOpen ? 'block pb-16 lg:pb-0' : 'hidden lg:block'}
+            className={mobileDetailOpen ? 'block' : 'hidden lg:block'}
           >
             <CredentialDetail
               item={selectedItem}
               onEdit={(item) => setFormModalState({ open: true, editing: item })}
               onDelete={deleteCredential}
-              onCloseMobile={() => setMobileDetailOpen(false)}
+              onCloseMobile={handleCloseMobileDetail}
             />
           </section>
         </div>

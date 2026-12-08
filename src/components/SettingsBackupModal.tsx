@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { isValidEncryptedEnvelope } from '../crypto/webcrypto';
+import { useDialogFocus } from '../state/useDialogFocus';
 import { useVault } from '../state/VaultContext';
 import type { EncryptedVaultEnvelope } from '../types/crypto';
 import type { VaultPayload } from '../types/vault';
@@ -34,6 +35,10 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
     applyBackupImport,
   } = useVault();
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const feedbackRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(dialogRef, onClose);
+
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -54,6 +59,15 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
   const [newPass, setNewPass] = useState('');
   const [confirmNewPass, setConfirmNewPass] = useState('');
   const [passBusy, setPassBusy] = useState(false);
+
+  useEffect(() => {
+    if ((statusMessage || errorMessage) && feedbackRef.current) {
+      feedbackRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (errorMessage) {
+        feedbackRef.current.focus();
+      }
+    }
+  }, [statusMessage, errorMessage]);
 
   if (!vault) return null;
 
@@ -210,12 +224,19 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-40 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="surface-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-[#20252F] px-5 py-4">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="surface-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl focus:outline-none sm:rounded-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-[#20252F] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-sky-400" />
+            <ShieldCheck aria-hidden="true" className="h-4 w-4 text-sky-400" />
             <h2 id="settings-modal-title" className="text-base font-semibold text-[#F3F5F8]">
               Vault Security & Backups
             </h2>
@@ -224,24 +245,32 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close settings modal"
-            className="rounded-lg p-1.5 text-[#8C96A8] hover:bg-[#1A1E27] hover:text-[#F3F5F8]"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[#94A0B4] hover:bg-[#1A1E27] hover:text-[#F3F5F8]"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 pb-safe sm:pb-5">
           {statusMessage && (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <div
+              ref={feedbackRef}
+              role="status"
+              aria-live="polite"
+              tabIndex={-1}
+              className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200"
+            >
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-400" />
               <span>{statusMessage}</span>
             </div>
           )}
 
           {errorMessage && (
             <div
+              ref={feedbackRef}
               role="alert"
-              className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300"
+              tabIndex={-1}
+              className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
             >
               {errorMessage}
             </div>
@@ -254,7 +283,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                 <h3 className="text-sm font-semibold text-[#F3F5F8]">
                   Portable Encrypted Backup
                 </h3>
-                <p className="mt-0.5 text-xs text-[#8C96A8]">
+                <p className="mt-0.5 text-xs text-[#94A0B4]">
                   Exports the raw IndexedDB AES-256-GCM envelope as{' '}
                   <span className="font-mono text-[#CBD5E1]">keyrack-YYYY-MM-DD.enc.json</span>.
                 </p>
@@ -262,15 +291,16 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
               <button
                 type="button"
                 id="export-backup-btn"
+                data-dialog-initial-focus
                 onClick={() => void handleExportBackup()}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs"
+                className="btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:min-h-8"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download aria-hidden="true" className="h-3.5 w-3.5" />
                 Export .enc.json
               </button>
             </div>
 
-            <div className="border-t border-[#1D222C] pt-3 space-y-3">
+            <div className="space-y-3 border-t border-[#1D222C] pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[#CBD5E1]">
                   Import Encrypted Backup
@@ -287,9 +317,9 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                   type="button"
                   id="choose-import-backup-btn"
                   onClick={() => fileInputRef.current?.click()}
-                  className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
+                  className="btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:min-h-8"
                 >
-                  <FileUp className="h-3.5 w-3.5 text-sky-400" />
+                  <FileUp aria-hidden="true" className="h-3.5 w-3.5 text-sky-400" />
                   {importFileName ?? 'Choose .enc.json File'}
                 </button>
               </div>
@@ -302,6 +332,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                   <input
                     id="import-backup-passphrase"
                     type="password"
+                    aria-label="Backup Master Passphrase"
                     value={importPassphrase}
                     onChange={(e) => setImportPassphrase(e.target.value)}
                     placeholder="Enter backup Master Passphrase to verify"
@@ -312,7 +343,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                     type="submit"
                     id="verify-import-backup-btn"
                     disabled={importBusy}
-                    className="btn-primary shrink-0 rounded-lg px-4 py-2 text-xs"
+                    className="btn-primary min-h-10 shrink-0 rounded-lg px-4 py-2 text-xs sm:min-h-8"
                   >
                     {importBusy ? 'Verifying…' : 'Verify Backup'}
                   </button>
@@ -320,13 +351,13 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
               )}
 
               {verifiedPayload && (
-                <div className="rounded-xl border border-sky-400/35 bg-sky-400/10 p-3.5 space-y-3">
+                <div className="space-y-3 rounded-xl border border-sky-400/35 bg-sky-400/10 p-3.5">
                   <div className="text-xs text-sky-100">
                     <p className="font-semibold">
                       Backup verified: {verifiedPayload.items.length} credential
                       {verifiedPayload.items.length === 1 ? '' : 's'} ready to import
                     </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-sky-200/80">
+                    <p className="mt-0.5 font-mono text-[11px] text-sky-200/85">
                       {verifiedPayload.items.filter((i) => i.type === 'api_key').length} API Keys ·{' '}
                       {verifiedPayload.items.filter((i) => i.type === 'pat').length} PATs ·{' '}
                       {verifiedPayload.items.filter((i) => i.type === 'ssh_key').length} SSH Keys
@@ -338,7 +369,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                       id="import-merge-btn"
                       disabled={importBusy}
                       onClick={() => void handleApplyImport('merge')}
-                      className="btn-primary rounded-lg px-3.5 py-1.5 text-xs"
+                      className="btn-primary min-h-10 rounded-lg px-3.5 py-1.5 text-xs sm:min-h-8"
                     >
                       Merge with Current Vault
                     </button>
@@ -347,14 +378,14 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                       id="import-replace-btn"
                       disabled={importBusy}
                       onClick={() => void handleApplyImport('replace')}
-                      className="btn-danger rounded-lg px-3.5 py-1.5 text-xs"
+                      className="btn-danger min-h-10 rounded-lg px-3.5 py-1.5 text-xs sm:min-h-8"
                     >
                       Replace Entire Vault
                     </button>
                     <button
                       type="button"
                       onClick={() => setVerifiedPayload(null)}
-                      className="btn-secondary rounded-lg px-3 py-1.5 text-xs"
+                      className="btn-secondary min-h-10 rounded-lg px-3 py-1.5 text-xs sm:min-h-8"
                     >
                       Cancel
                     </button>
@@ -367,13 +398,13 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
           {/* 2. Idle Auto-Lock */}
           <section className="space-y-3 rounded-xl border border-[#222731] bg-[#0D1016] p-4">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-sky-400" />
+              <Clock aria-hidden="true" className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-semibold text-[#F3F5F8]">Idle Auto-Lock Timeout</h3>
             </div>
-            <p className="text-xs text-[#8C96A8]">
+            <p className="text-xs text-[#94A0B4]">
               Automatically wipes decrypted secrets from memory and returns to the lock screen.
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {[
                 { label: '1 min', value: 1 },
                 { label: '5 min (Default)', value: 5 },
@@ -387,11 +418,12 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                     key={opt.value}
                     type="button"
                     id={`autolock-opt-${opt.value}`}
+                    aria-pressed={active}
                     onClick={() => void handleAutoLockChange(opt.value)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-10 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-8 ${
                       active
                         ? 'border-sky-400/50 bg-sky-400/15 text-[#F3F5F8]'
-                        : 'border-[#252A34] bg-[#13161E] text-[#9AA3B2] hover:text-[#E2E8F0]'
+                        : 'border-[#252A34] bg-[#13161E] text-[#A3AEBF] hover:text-[#F3F5F8]'
                     }`}
                   >
                     {opt.label}
@@ -405,7 +437,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
           <section className="space-y-3 rounded-xl border border-[#222731] bg-[#0D1016] p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Fingerprint className="h-4 w-4 text-sky-400" />
+                <Fingerprint aria-hidden="true" className="h-4 w-4 text-sky-400" />
                 <h3 className="text-sm font-semibold text-[#F3F5F8]">
                   Biometric Quick-Unlock (WebAuthn PRF)
                 </h3>
@@ -414,7 +446,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                 className={`rounded-md border px-2 py-0.5 font-mono text-[10px] ${
                   biometricEnrolled
                     ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : 'border-[#282E3B] bg-[#151820] text-[#8C96A8]'
+                    : 'border-[#282E3B] bg-[#151820] text-[#94A0B4]'
                 }`}
               >
                 {biometricEnrolled ? 'ENROLLED' : 'DISABLED'}
@@ -422,37 +454,35 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
             </div>
 
             {!biometricSupport.available ? (
-              <p className="text-xs leading-relaxed text-[#8C96A8]">
+              <p className="text-xs leading-relaxed text-[#94A0B4]">
                 {biometricSupport.reason ??
                   'Platform WebAuthn PRF is unavailable on this browser/device.'}{' '}
                 Master Passphrase unlock remains fully active.
               </p>
             ) : biometricEnrolled ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-[#9AA3B2]">
+                <p className="text-xs text-[#A3AEBF]">
                   Wrapped AES-256-GCM vault key is active for this device&apos;s fingerprint or
                   Windows Hello authenticator.
                 </p>
                 <button
                   type="button"
                   onClick={() => void handleDisableBiometric()}
-                  className="btn-danger rounded-lg px-3 py-1.5 text-xs"
+                  className="btn-danger min-h-10 rounded-lg px-3 py-1.5 text-xs sm:min-h-8"
                 >
                   Disable Biometrics
                 </button>
               </div>
             ) : (
-              <form
-                onSubmit={(e) => void handleEnrollBiometric(e)}
-                className="space-y-2.5"
-              >
-                <p className="text-xs leading-relaxed text-[#8C96A8]">
+              <form onSubmit={(e) => void handleEnrollBiometric(e)} className="space-y-2.5">
+                <p className="text-xs leading-relaxed text-[#94A0B4]">
                   Uses the WebAuthn PRF extension (Android Pixel Fingerprint / Windows Hello) to
                   locally wrap your vault key without storing your passphrase.
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     type="password"
+                    aria-label="Confirm Master Passphrase to enroll biometrics"
                     value={bioPassphrase}
                     onChange={(e) => setBioPassphrase(e.target.value)}
                     placeholder="Confirm Master Passphrase to wrap key"
@@ -462,7 +492,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                   <button
                     type="submit"
                     disabled={bioBusy}
-                    className="btn-secondary shrink-0 rounded-lg px-3.5 py-2 text-xs"
+                    className="btn-secondary min-h-10 shrink-0 rounded-lg px-3.5 py-2 text-xs sm:min-h-8"
                   >
                     {bioBusy ? 'Enrolling…' : 'Enable Biometrics'}
                   </button>
@@ -474,12 +504,14 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
           {/* 4. Rotate Master Passphrase */}
           <section className="space-y-3 rounded-xl border border-[#222731] bg-[#0D1016] p-4">
             <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-sky-400" />
+              <KeyRound aria-hidden="true" className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-semibold text-[#F3F5F8]">Change Master Passphrase</h3>
             </div>
             <form onSubmit={(e) => void handleChangePassphrase(e)} className="space-y-2.5">
               <input
                 type="password"
+                aria-label="Current Master Passphrase"
+                autoComplete="current-password"
                 value={currentPass}
                 onChange={(e) => setCurrentPass(e.target.value)}
                 placeholder="Current Master Passphrase"
@@ -489,6 +521,8 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <input
                   type="password"
+                  aria-label="New Master Passphrase"
+                  autoComplete="new-password"
                   value={newPass}
                   onChange={(e) => setNewPass(e.target.value)}
                   placeholder="New Master Passphrase"
@@ -497,6 +531,8 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                 />
                 <input
                   type="password"
+                  aria-label="Confirm New Master Passphrase"
+                  autoComplete="new-password"
                   value={confirmNewPass}
                   onChange={(e) => setConfirmNewPass(e.target.value)}
                   placeholder="Confirm New Passphrase"
@@ -505,13 +541,15 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span className="font-mono text-[11px] text-[#7D879B]">
-                  {newPass ? `Strength: ${newPassStrength.label}` : 'Generates fresh 16B salt & 12B IV'}
+                <span className="font-mono text-[11px] text-[#8B95A8]">
+                  {newPass
+                    ? `Strength: ${newPassStrength.label}`
+                    : 'Generates fresh 16B salt & 12B IV'}
                 </span>
                 <button
                   type="submit"
                   disabled={passBusy}
-                  className="btn-secondary rounded-lg px-3.5 py-1.5 text-xs"
+                  className="btn-secondary min-h-10 rounded-lg px-3.5 py-1.5 text-xs sm:min-h-8"
                 >
                   {passBusy ? 'Re-Encrypting…' : 'Rotate Passphrase'}
                 </button>
@@ -521,7 +559,7 @@ export function SettingsBackupModal({ onClose }: SettingsBackupModalProps) {
 
           {/* Crypto Diagnostic Strip */}
           {kdfInfo && (
-            <div className="surface-recessed flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 font-mono text-[11px] text-[#7D879B]">
+            <div className="surface-recessed flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 font-mono text-[11px] text-[#8B95A8]">
               <span>Cipher: AES-256-GCM</span>
               <span>
                 KDF: {kdfInfo.alg}-{kdfInfo.hash} ({kdfInfo.iterations.toLocaleString()})

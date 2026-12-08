@@ -56,9 +56,9 @@ export function HeaderBar({
             <BrandMark />
             <span
               title="Strict CSP connect-src 'none' · Zero outbound network traffic"
-              className="hidden items-center gap-1.5 rounded-full border border-[#222731] bg-[#111318] px-2 py-0.5 font-mono text-[10px] text-[#8C96A8] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full border border-[#222731] bg-[#111318] px-2 py-0.5 font-mono text-[10px] text-[#94A0B4] sm:inline-flex"
             >
-              <WifiOff className="h-3 w-3 text-emerald-400" />
+              <WifiOff aria-hidden="true" className="h-3 w-3 text-emerald-400" />
               0 Net
             </span>
           </div>
@@ -74,15 +74,16 @@ export function HeaderBar({
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               id="open-env-builder-btn"
               onClick={onOpenEnvBuilder}
-              className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs sm:px-3"
+              aria-label="Open .env snippet builder"
+              className="btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs sm:min-h-9 sm:min-w-0 sm:px-3"
               title="Build .env snippet from API keys and PATs"
             >
-              <FileCode2 className="h-3.5 w-3.5 text-sky-400" />
+              <FileCode2 aria-hidden="true" className="h-4 w-4 text-sky-400 sm:h-3.5 sm:w-3.5" />
               <span className="hidden sm:inline">.env</span>
             </button>
 
@@ -90,10 +91,11 @@ export function HeaderBar({
               type="button"
               id="open-settings-btn"
               onClick={onOpenSettings}
-              className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs sm:px-3"
+              aria-label="Vault security and backups"
+              className="btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs sm:min-h-9 sm:min-w-0 sm:px-3"
               title="Security, Biometrics & Encrypted Backups"
             >
-              <Settings2 className="h-3.5 w-3.5 text-[#9AA3B2]" />
+              <Settings2 aria-hidden="true" className="h-4 w-4 text-[#A3AEBF] sm:h-3.5 sm:w-3.5" />
               <span className="hidden md:inline">Vault</span>
             </button>
 
@@ -101,14 +103,15 @@ export function HeaderBar({
               type="button"
               id="lock-now-btn"
               onClick={onLockNow}
-              className="btn-secondary inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs sm:px-3"
+              aria-label="Lock vault now"
+              className="btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs sm:min-h-9 sm:min-w-0 sm:px-3"
               title={
                 autoLockMinutes > 0
                   ? `Lock vault immediately (auto-lock: ${autoLockMinutes}m)`
                   : 'Lock vault immediately'
               }
             >
-              <Lock className="h-3.5 w-3.5 text-amber-400" />
+              <Lock aria-hidden="true" className="h-4 w-4 text-amber-400 sm:h-3.5 sm:w-3.5" />
               <span className="hidden sm:inline">Lock</span>
             </button>
 
@@ -116,9 +119,9 @@ export function HeaderBar({
               type="button"
               id="new-credential-btn"
               onClick={onNewCredential}
-              className="btn-primary inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs"
+              className="btn-primary inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs sm:min-h-9 sm:px-3"
             >
-              <Plus className="h-4 w-4" />
+              <Plus aria-hidden="true" className="h-4 w-4" />
               <span>New</span>
             </button>
           </div>
@@ -150,7 +153,10 @@ function SearchInput({
 }) {
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]" />
+      <Search
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B95A8]"
+      />
       <input
         ref={inputRef}
         id={id}
@@ -159,19 +165,19 @@ function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder="Search label, provider, tags, host alias…"
         aria-label="Search credentials by metadata"
-        className="input-hardware h-9 pl-9 pr-9 text-xs sm:text-sm"
+        className="input-hardware h-11 pl-9 pr-11 text-sm sm:h-9 sm:pr-9"
       />
       {value ? (
         <button
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#8C96A8] hover:text-[#F3F5F8]"
+          className="absolute right-0.5 top-1/2 flex min-h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-md text-[#94A0B4] hover:text-[#F3F5F8] sm:right-1 sm:min-h-7 sm:min-w-7"
         >
-          <X className="h-3.5 w-3.5" />
+          <X aria-hidden="true" className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
         </button>
       ) : (
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-[#252A34] bg-[#13161E] px-1.5 py-0.5 font-mono text-[10px] text-[#667085] lg:inline-block">
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-[#2A303C] bg-[#13161E] px-1.5 py-0.5 font-mono text-[10px] text-[#8B95A8] lg:inline-block">
           /
         </kbd>
       )}

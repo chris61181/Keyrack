@@ -24,14 +24,15 @@ export function FilterPills({ activeFilter, onChange, counts }: FilterPillsProps
   return (
     <nav
       aria-label="Credential filters"
-      className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1"
+      className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5"
     >
       {PILLS.map((pill) => {
         const count = counts[pill.id];
         const isActive = activeFilter === pill.id;
 
-        let pillStyle = 'border-[#222731] bg-[#111318] text-[#9AA3B2] hover:border-[#343B49] hover:text-[#E2E8F0]';
-        let badgeStyle = 'bg-[#1A1E27] text-[#8C96A8]';
+        let pillStyle =
+          'border-[#222731] bg-[#111318] text-[#A3AEBF] hover:border-[#343B49] hover:text-[#F3F5F8]';
+        let badgeStyle = 'bg-[#1A1E27] text-[#94A0B4]';
 
         if (isActive) {
           pillStyle = 'border-sky-400/50 bg-sky-400/12 text-[#F3F5F8]';
@@ -51,7 +52,7 @@ export function FilterPills({ activeFilter, onChange, counts }: FilterPillsProps
             id={`filter-pill-${pill.id}`}
             onClick={() => onChange(pill.id)}
             aria-pressed={isActive}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${pillStyle}`}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-8 ${pillStyle}`}
           >
             <span>{pill.label}</span>
             <span
